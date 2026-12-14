@@ -5,7 +5,7 @@
 # Email: nathan.hooven@wsu.edu / nathan.d.hooven@gmail.com
 # Date began: 14 Nov 2025 
 # Date completed: 17 Nov 2025 
-# Date last modified: 10 Nov 2026 
+# Date last modified: 14 Dec 2026 
 # R version: 4.5.2
 
 #_______________________________________________________________________________
@@ -109,6 +109,9 @@ fates.1 <- fates %>%
   mutate(BCI.s = (BCI - fates.deploy$bci.mean) / fates.deploy$bci.sd,
          p.dm.s = (p.dm - mean(p.dm)) / sd(p.dm),
          p.open.s = (p.o - mean(p.o)) / sd(p.o))
+
+# total events in the model "d"
+d <- sum(fates.1$y.mort1)
 
 #_______________________________________________________________________________
 # 3c. Split dataset by study year ----
@@ -277,8 +280,8 @@ calc_schoen_resid <- function (
       
       x.row <- as.numeric(x.event[i, ])
       
-      # posterior of Schoenfeld residuals
-      r.ik <- sweep(rw, 2, x.row, `-`)
+      # posterior of Schoenfeld residuals (sign was flipped initially)
+      r.ik <- -sweep(rw, 2, x.row, `-`)
       
       # posterior of scaled Schoenfeld residuals
       # assume that the VCOV is constant in time
@@ -290,7 +293,7 @@ calc_schoen_resid <- function (
         coef.vec <- as.numeric(.coefs[j, ])   
         r.vec <- as.numeric(r.ik[j, ])
         
-        r.star.ik[j, ] <- coef.vec + vcov %*% r.vec
+        r.star.ik[j, ] <- coef.vec + d * (vcov %*% r.vec)
         
       } # j - posterior samples
       
@@ -423,7 +426,8 @@ ggplot(data = schoen.resid.continuous) +
              shape = 21) +
   
   geom_smooth(aes(x = study.week,
-                  y = mean),
+                  y = mean,
+                  weight = 1 / sd),
               method = "gam",
               se = T,
               color = "#CC0033",
@@ -459,7 +463,8 @@ ggplot(data = schoen.resid.trt.1) +
   # POST1
   geom_smooth(data = schoen.resid.trt.1 |> filter(period == "POST1"),
               aes(x = study.week,
-                  y = mean),
+                  y = mean,
+                  weight = 1 / sd),
               method = "gam",
               se = T,
               color = "#CC0033",
